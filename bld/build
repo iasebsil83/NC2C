@@ -1,0 +1,57 @@
+#!/bin/bash
+
+
+
+
+
+
+# -------- DECLARATIONS --------
+
+#exit on error
+set -e
+
+#current execution directory
+CXD=$(dirname $(realpath $0))
+pCXD=$(dirname $CXD)
+
+#paths
+SRC=$pCXD/src
+OUT_APP=$pCXD/out/app/NC-run
+
+#get into main project directory
+cd $pCXD
+
+
+
+
+
+
+# -------- EXECUTION --------
+
+#purge
+$pCXD/bld/purge
+
+#prepare app dir
+mkdir --parents $pCXD/out/app
+
+#build app
+echo "Gathering main application..."
+echo "#!/usr/bin/python3"   >  $OUT_APP
+cat $SRC/std/stdpy.py       >> $OUT_APP
+cat $SRC/std/istr.py        >> $OUT_APP
+cat $SRC/std/io.py          >> $OUT_APP
+cat $SRC/std/parsing_ctx.py >> $OUT_APP
+cat $SRC/std/term.py        >> $OUT_APP
+cat $SRC/nc/u1248.py        >> $OUT_APP
+cat $SRC/nc/hex.py          >> $OUT_APP
+cat $SRC/nc/units.py        >> $OUT_APP
+cat $SRC/nc/context.py      >> $OUT_APP
+cat $SRC/nc/value.py        >> $OUT_APP
+cat $SRC/nc/parse.py        >> $OUT_APP
+cat $SRC/main.py            >> $OUT_APP
+
+#making executable
+chmod a+rx $OUT_APP
+
+#end message
+echo "Done."

@@ -1,0 +1,13 @@
+#!/bin/bash
+
+
+
+
+
+
+# -------- EXECUTION --------
+
+#remove temporary generated files
+echo "Cleaning temporary files..."
+echo "  Nothing to clean."
+echo "Cleaning done."
