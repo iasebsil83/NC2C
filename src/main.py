@@ -34,8 +34,17 @@ def main(args):
 
 	#parse & run NC program
 	inputPath = args[1]
-	ncc = NC__parse( Parsing_ctx(inputPath, IO__readFile(inputPath)) )
-	print(repr(ncc)) #ncc.toC()
+	ncc       = NC__parse( Parsing_ctx(inputPath, IO__readFile(inputPath)) )
+
+	#debug
+	print(NC__debug(ncc))
+
+	#convert to C
+	outputText = NC__ctx__toC(ncc)
+
+	#write out result
+	outputPath = Path__name(inputPath) + ".c"
+	IO__writeFile(outputPath, outputText)
 
 	#terminated successfully
 	return Err__SUCCESS

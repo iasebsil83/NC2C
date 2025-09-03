@@ -30,25 +30,6 @@ def NC__foundDataItemWithName(name, dataItems):
 			return True
 	return False
 
-#type name => ID
-def NC__getTypeID(ncc, name):
-	if name == "GUu1":
-		return NC__TYPE_U1
-	if name == "GUu2":
-		return NC__TYPE_U2
-	if name == "GUu4":
-		return NC__TYPE_U4
-	if name == "GUu8":
-		return NC__TYPE_U8
-
-	#check name in declared structures => return it index in list
-	for s in range(len(ncc.stcs)):
-		if name == ncc.stcs[s].name:
-			return s
-
-	#no type found
-	ncc.ctx.error("Undefined type \"" + name + "\" neither in (\"GUu1\",\"GUu2\",\"GUu4\",\"GUu8\") or in declared structures.")
-
 
 
 #specific parsing: Type structure
@@ -84,7 +65,7 @@ def NC__newDef_Structure(ncc, gbl, scope):
 
 		#read field type
 		a       = lst_atm__getRespectingID(ncc, body, 1 + 2*f, ATOM__str, True)
-		dd.Type = NC__getTypeID(ncc, a.data)
+		dd.Type = a.data
 
 		#read field name
 		a       = lst_atm__getRespectingID(ncc, body, 2 + 2*f, ATOM__str, True)
@@ -116,11 +97,8 @@ def NC__newDef_Function(ncc, gbl, scope):
 		ncc.ctx.error("Missing value in function declaration (at least 3 required).")
 
 	#return type
-	a = lst_atm__getRespectingID(ncc, body, 0, ATOM__str, True)
-	if a.data == "voi":
-		instance.returnType = NC__TYPE_VOI
-	else:
-		instance.returnType = NC__getTypeID(ncc, a.data)
+	a                = lst_atm__getRespectingID(ncc, body, 0, ATOM__str, True)
+	instance.retType = a.data
 
 	#name
 	a             = lst_atm__getRespectingID(ncc, body, 1, ATOM__str, True)
@@ -142,7 +120,7 @@ def NC__newDef_Function(ncc, gbl, scope):
 
 		#read param type
 		a       = lst_atm__getRespectingID(ncc, body, 2 + 2*p, ATOM__str, True)
-		dd.type = NC__getTypeID(ncc, a.data)
+		dd.Type = a.data
 
 		#read param name
 		a       = lst_atm__getRespectingID(ncc, body, 3 + 2*p, ATOM__str, True)
@@ -192,7 +170,7 @@ def NC__newDef_DataItem(ncc, gbl, scope):
 
 	#type
 	a             = lst_atm__getRespectingID(ncc, body, 1, ATOM__str, True)
-	instance.type = NC__getTypeID(ncc, a.data)
+	instance.type = a.data
 
 	#name
 	a             = lst_atm__getRespectingID(ncc, body, 2, ATOM__str, True)
@@ -205,80 +183,6 @@ def NC__newDef_DataItem(ncc, gbl, scope):
 
 	#return as generic atm
 	return atm(ATOM__dataItem, instance)
-
-
-
-'''
-#specific parsing: Assignment
-def NC__newExe__Assignment(ncc, gbl):
-
-	#create instance
-	instance = Xasg()
-
-	#assignment size
-	if ctx.inc():
-		ncc.ctx.error("Missing size information in assignment (1,2,4,8).")
-	c = ctx.get()
-	if c not in ('1', '2', '4', '8'):
-		ncc.ctx.error("Invalid size given in assignment (only '1','2','4','8' allowed).")
-	instance.size = c - ord('0')
-
-	#assignment kind: literal or name
-	asgKind = ASG__CALL
-	if ctx.inc():
-		ncc.ctx.error("Missing assignment kind after size ('l', 'n' or 'c').")
-	c = ctx.get()
-	if c == 'l':
-		asgKind = ASG__LITERAL
-	elif c == 'n':
-		asgKind = ASG__NAME
-	elif c != 'c':
-		ncc.ctx.error("Invalid assignment kind given after size (only 'l', 'n' or 'c' allowed).")
-
-	#read value list given with NC instruction
-	body = []
-	Value__readWholeInstructionBody(ncc, body, False)
-
-	#mandatory elements
-	bodyLength = len(body)
-	if bodyLength != 2:
-		ncc.ctx.error("Missing value in ASSIGNMENT (2 required).")
-
-	#1:destination name
-	instance.dstName = lst_atm__getRespectingID(ncc, body, 0, ATOM__str, True)
-
-	#check it in declared list
-	if not NC__foundDataItemWithName(instance.dstName, ncc.gblDI):
-		ncc.ctx.error("Assigning to undeclared data item \"" + instance.dstName + "\".")
-
-	#2:source value (literal)
-	if asgKind == ASG__LITERAL:
-		requiredAtmID = ATOM__atm #default value doesn't matter
-		if instance.size == 1:
-			requiredAtmID = ATOM__u1
-		elif instance.size == 2:
-			requiredAtmID = ATOM__u2
-		elif instance.size == 4:
-			requiredAtmID = ATOM__u4
-		elif instance.size == 8:
-			requiredAtmID = ATOM__u8
-		instance.src = lst_atm__getRespectingID(ncc, body, 1, requiredAtmID, True)
-
-	#2:source value (name)
-	elif asgKind == ASG__NAME:
-		instance.src = lst_atm__getRespectingID(ncc, body, 1, ATOM__str, True)
-
-		#check it in declared list
-		if not NC__foundDataItemWithName(instance.src.data, ncc.gblDI):
-			ncc.ctx.error("Assigning to " + instance.dstName + " from undeclared data item \"" + instance.src.data + "\".")
-
-	#2:source value (call)
-	else:
-		instance.src = lst_atm__getRespectingID(ncc, body, 1, ATOM__call, True)
-
-	#return as generic atm
-	return atm(ATOM__Xasg, instance)
-'''
 
 
 
@@ -308,33 +212,33 @@ def NC__newExe__If(ncc, gbl):
 	instance.block = a.data
 
 	#additionnal block(s)
-	bodyIndex    = 2
-	textContent  = ""
-	currentBlock = [] #lst[atm]
+	bodyIndex = 2
 	while bodyIndex < bodyLength:
+
+		#too much elements
 		if instance.elseBlock is not None:
-			ncc.ctx.error("Cannot have another IF additionnal block after ELSE.")
+			ncc.ctx.error("Cannot have something else after ELSE statement.")
 
-		#elif-else indicator (just extracting it for the moment)
-		a           = lst_atm__getRespectingID(ncc, body, bodyIndex, ATOM__str, True)
-		textContent = a.data
-		bodyIndex  += 1
+		#subcontent directly => "else" block
+		if body[bodyIndex].id in ATOM__lst_atm:
+			instance.elseBlock = body[bodyIndex].data
 
-		#associated subcontent
-		if bodyIndex >= bodyLength:
-			ncc.ctx.error("Missing associated subcontent in IF additionnal block.")
-		currentBlock = lst_atm__getRespectingID(ncc, body, bodyIndex, ATOM__lst_atm, True) # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< DONT CHECK INSIDE BLOCKS FOR THE MOMENT
-		bodyIndex   += 1
-
-		#now, analyse indicator
-		if len(textContent) != 1:
-			ncc.ctx.error("Expected value of only 1 character in additionnal IF block.")
-		if textContent[0] == 'i':
-			instance.elifBlocks.append(currentBlock)
-		elif textContent[0] == 'e':
-			instance.elseBlock = currentBlock
+		#value => "elif" then
 		else:
-			ncc.ctx.error("Expected value \"i\" or \"e\" in additionnal IF block.")
+			instance.elifConditions.append(body[bodyIndex])
+			bodyIndex += 1
+
+			#another block must follow
+			if bodyIndex >= bodyLength:
+				ncc.ctx.error("Missing associated subcontent of ELIF statement.")
+
+			#and must be a subcontent
+			if body[bodyIndex].id != ATOM__lst_atm:
+				ncc.ctx.error("Value following ELIF statement must be a subcontent (its associated block).")
+			instance.elifBlocks.append(body[bodyIndex])
+
+		#remaining things
+		bodyIndex +=1
 
 	#return as generic atm
 	return atm(ATOM__Xif, instance)
@@ -362,7 +266,7 @@ def NC__newExe__For(ncc, gbl):
 
 	#1:iterVar type
 	a                     = lst_atm__getRespectingID(ncc, body, 0, ATOM__str, True)
-	instance.iterVar.type = NC__getTypeID(ncc, a.data)
+	instance.iterVar.type = a.data
 
 	#2:iterVar name
 	a                     = lst_atm__getRespectingID(ncc, body, 1, ATOM__str, True)
@@ -374,8 +278,8 @@ def NC__newExe__For(ncc, gbl):
 	#4:condition (same)
 	instance.condition = lst_atm__getRespectingID(ncc, body, 3, ATOM__lst_atm, False)
 
-	#5:operation (same)
-	instance.operation = lst_atm__getRespectingID(ncc, body, 4, ATOM__lst_atm, False)
+	#5:operation, must be a call (VFC, asg, whatever...)
+	instance.operation = lst_atm__getRespectingID(ncc, body, 4, ATOM__call, True)
 
 	#6:block <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< DONT CHECK INSIDE BLOCKS FOR THE MOMENT
 	a              = lst_atm__getRespectingID(ncc, body, 5, ATOM__lst_atm, True)
@@ -423,8 +327,9 @@ def NC__newExe__Switch(ncc, gbl):
 	Value__readWholeInstructionBody(ncc, body, False)
 
 	#create instance
-	instance         = Xswi()
-	instance.entries = []
+	instance          = Xswi()
+	instance.entries  = []
+	instance.defBlock = None
 
 	#mandatory elements
 	bodyLength = len(body)
@@ -435,23 +340,33 @@ def NC__newExe__Switch(ncc, gbl):
 	instance.condition = lst_atm__getRespectingID(ncc, body, 0, ATOM__lst_atm, False)
 
 	#additionnal block(s)
-	bodyIndex    = 1
-	currentBlock = [] #lst[atm]
+	bodyIndex = 1
 	while bodyIndex < bodyLength:
-		s = swiEntry()
 
-		#key (can be anything but a subcontent)
-		s.key      = lst_atm__getRespectingID(ncc, body, bodyIndex, ATOM__lst_atm, False)
+		#too much elements
+		if instance.defBlock is not None:
+			ncc.ctx.error("Cannot have anything else after SWITCH DEFAULT statement.")
+
+		#subcontent directly => default block
+		if body[bodyIndex].id == ATOM__lst_atm:
+			instance.defBlock = body[bodyIndex]
+
+		#value => case key (can be anything but a subcontent)
+		else:
+			s     = swiEntry()
+			s.key = body[bodyIndex]
+			bodyIndex += 1
+
+			#another block must follow
+			if bodyIndex >= bodyLength:
+				ncc.ctx.error("Missing associated subcontent in SWITCH CASE.")
+			s.block = lst_atm__getRespectingID(ncc, body, bodyIndex, ATOM__lst_atm, True) # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< DONT CHECK INSIDE BLOCKS FOR THE MOMENT
+
+			#store entry
+			instance.entries.append(s)
+
+		#remaining things
 		bodyIndex += 1
-
-		#associated subcontent
-		if bodyIndex >= bodyLength:
-			ncc.ctx.error("Missing associated subcontent in SWITCH case.")
-		s.block    = lst_atm__getRespectingID(ncc, body, bodyIndex, ATOM__lst_atm, True) # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< DONT CHECK INSIDE BLOCKS FOR THE MOMENT
-		bodyIndex += 1
-
-		#store entry
-		instance.entries.append(s)
 
 	#return as generic atm
 	return atm(ATOM__Xswi, instance)
@@ -517,8 +432,6 @@ def NC__newExe__Return(ncc, gbl):
 
 #specific parsing: Void-returning Function Call
 def NC__newExe__VFC(ncc, gbl):
-	#<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< AFFECTS ASG CALLS
-	#NC__errorIfGblScope(ncc, gbl)
 
 	#read value list given with NC instruction
 	body = []
@@ -605,8 +518,6 @@ def NC__parseOne(ncc, gbl):
 		if ncc.ctx.inc():
 			ncc.ctx.error("Invalid DEF SCOPE given.")
 		c = ncc.ctx.get()
-#		if c == 'a':
-#			return NC__newExe__Assignment(ncc, gbl, declaredDataItems)
 		if c == 'i':
 			return NC__newExe__If(        ncc, gbl)
 		elif c == 'f':

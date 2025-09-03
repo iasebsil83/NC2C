@@ -16,7 +16,7 @@ pCXD=$(dirname $CXD)
 
 #paths
 SRC=$pCXD/src
-OUT_APP=$pCXD/out/app/NC-run
+OUT_APP=$pCXD/out/app/NC2C
 
 #get into main project directory
 cd $pCXD
@@ -48,6 +48,8 @@ cat $SRC/nc/units.py        >> $OUT_APP
 cat $SRC/nc/context.py      >> $OUT_APP
 cat $SRC/nc/value.py        >> $OUT_APP
 cat $SRC/nc/parse.py        >> $OUT_APP
+cat $SRC/nc/debug.py        >> $OUT_APP #for debug output only
+cat $SRC/nc_toC.py          >> $OUT_APP
 cat $SRC/main.py            >> $OUT_APP
 
 #making executable

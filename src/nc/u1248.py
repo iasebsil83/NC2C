@@ -11,7 +11,7 @@ SIZE__U8 = 8
 #unsigned 1-byte value
 class u1:
 	def __init__(self, value=0):
-		self.data = value & 0xff
+		self.value = value & 0xff
 
 	def update(self, newValue):
 		self.value = newValue & 0xff
@@ -82,6 +82,7 @@ def hexOn4(value):
 
 def hexOn8(value):
 	return u8(value).toStr()
+
 
 
 

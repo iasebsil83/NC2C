@@ -2,35 +2,18 @@
 
 # ---------------- NC UNITS ----------------
 
-#special type IDs
-NC__TYPE_UNDEFINED = -1 #invalid value, means that type has not been analyzed yet
-NC__TYPE_VOI       = -2
-NC__TYPE_U1        = -3
-NC__TYPE_U2        = -4
-NC__TYPE_U4        = -5
-NC__TYPE_U8        = -6
-
-
-
-#assignment
-#ASG__LITERAL = 0
-#ASG__NAME    = 1
-#ASG__CALL    = 2
-
-
-
 #global data structures
 class dataItem:
 	def __init__(self):
 		self.Cst   = False
-		self.Type  = NC__TYPE_UNDEFINED
+		self.Type  = ""
 		self.name  = ""
 		self.value = 0
 		self.gbl   = True
 		self.scope = NC__SCOPE_INVALID
 class dataDcl:
 	def __init__(self):
-		self.Type = NC__TYPE_UNDEFINED
+		self.Type = ""
 		self.name = ""
 class call:
 	def __init__(self, name):
@@ -40,22 +23,18 @@ class call:
 
 
 #specific data structures: EXEs
-class Xasg:
-	def __init__(self):
-		self.size    = 0
-		self.src     = None #atm
-		self.dstName = ""
 class Xif:
 	def __init__(self):
-		self.condition  = None #atm
-		self.block      = [] #lst[atm]
-		self.elifBlocks = [] #lst[atm] where each atm is a lst[atm], can be empty
-		self.elseBlock  = [] #lst[atm], can be null
+		self.condition      = None #atm
+		self.block          = [] #lst[atm]
+		self.elifConditions = [] #lst[atm], can be empty
+		self.elifBlocks     = [] #lst[atm] where each atm is a lst[atm], can be empty
+		self.elseBlock      = [] #lst[atm], can be null
 class Xfor:
 	def __init__(self):
 		self.iterVar   = None #dataItem
 		self.condition = None #atm
-		self.operation = None #atm
+		self.operation = None #call
 		self.block     = [] #lst[atm]
 class Xwhi:
 	def __init__(self):
@@ -69,6 +48,7 @@ class Xswi:
 	def __init__(self):
 		self.condition = None #atm
 		self.entries   = [] #lst[swiEntry]
+		self.defBlock  = [] #lst[atm]
 
 
 
@@ -91,11 +71,11 @@ class Dstc:
 		self.scope  = NC__SCOPE_INVALID
 class Dfct:
 	def __init__(self):
-		self.name       = ""
-		self.returnType = NC__TYPE_UNDEFINED
-		self.params     = [] #lst[dataDcl]
-		self.block      = [] #lst[atm]
-		self.scope      = NC__SCOPE_INVALID
+		self.name    = ""
+		self.retType = ""
+		self.params  = [] #lst[dataDcl]
+		self.block   = [] #lst[atm]
+		self.scope   = NC__SCOPE_INVALID
 
 
 
@@ -122,25 +102,24 @@ class Dfct:
 # execution.
 
 #atoms
-ATOM__dataItem = 0
-ATOM__dataDcl  = 1
-ATOM__call     = 2
-#ATOM__Xasg     = 3
-ATOM__Xif      = 4
-ATOM__Xfor     = 5
-ATOM__Xwhi     = 6
-ATOM__swiEntry = 7
-ATOM__Xswi     = 8
-ATOM__Xjmp     = 9
-ATOM__Dstc     = 10
-ATOM__Dfct     = 11
-ATOM__lst_atm  = 12
-ATOM__u1       = 13
-ATOM__u2       = 14
-ATOM__u4       = 15
-ATOM__u8       = 16
-ATOM__str      = 17
-ATOM__atm      = 255
+ATOM__dataItem = 0x01
+ATOM__dataDcl  = 0x02
+ATOM__call     = 0x03
+ATOM__Xif      = 0x04
+ATOM__Xfor     = 0x05
+ATOM__Xwhi     = 0x07
+ATOM__swiEntry = 0x08
+ATOM__Xswi     = 0x09
+ATOM__Xjmp     = 0x0a
+ATOM__Dstc     = 0x0b
+ATOM__Dfct     = 0x0c
+ATOM__lst_atm  = 0x0d
+ATOM__u1       = 0x0e
+ATOM__u2       = 0x0f
+ATOM__u4       = 0x10
+ATOM__u8       = 0x11
+ATOM__str      = 0x12
+ATOM__atm      = 0xff
 
 #atom generic type
 class atm:
