@@ -170,7 +170,7 @@ def NC__newDef_DataItem(ncc, gbl, scope):
 
 	#type
 	a             = lst_atm__getRespectingID(ncc, body, 1, ATOM__str, True)
-	instance.type = a.data
+	instance.Type = a.data
 
 	#name
 	a             = lst_atm__getRespectingID(ncc, body, 2, ATOM__str, True)
