@@ -153,20 +153,8 @@ def NC__newDef_DataItem(ncc, gbl, scope):
 
 	#mandatory elements
 	bodyLength = len(body)
-	if bodyLength != 3:
-		ncc.ctx.error("Missing value in data item declaration (3 required).")
-
-	#behavior
-	a = lst_atm__getRespectingID(ncc, body, 0, ATOM__str, True)
-	s = a.data
-	if len(s) != 1:
-		ncc.ctx.error("Incorect behavior in data item declaration (only 1 character expected).")
-	if s[0] == 'c':
-		instance.Cst = True
-	elif s[0] == 'v':
-		instance.Cst = False
-	else:
-		ncc.ctx.error("Incorect behavior in data item declaration ('c' or 'v' expected).")
+	if bodyLength != 2:
+		ncc.ctx.error("Missing value in data item declaration (2 required).")
 
 	#type
 	a             = lst_atm__getRespectingID(ncc, body, 1, ATOM__str, True)
@@ -256,7 +244,6 @@ def NC__newExe__For(ncc, gbl):
 	#create instance
 	instance             = Xfor()
 	instance.iterVar     = dataItem()
-	instance.iterVar.Cst = False
 	instance.iterVar.gbl = False
 
 	#mandatory elements

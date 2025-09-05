@@ -1,7 +1,7 @@
 t0 Nested Calls Syntax Specification
 
 l This document describes briefly the structure of the \bN\bested \bC\balls (NC) syntax.
-l It also gives elements on how chibincc (first official NC compiler) parses it.
+#l It also gives elements on how chibincc (first official NC compiler) parses it. <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< MAYBE LATER
 
 b
 
@@ -12,98 +12,180 @@ b
 
 
 
-t1 Presentation
+t1 Overview
 
 t2 Brief description
 
-p The NC syntax, as the name implies, is a programming syntax (or language) consisting in function calls only (or almost). \
-NC is very \blow-level\b and \bstrict\b. \
-We can even say it is \cff0000highly restrictive\c and so not really suited for \uhuman development\u, \
+p The NC syntax, as the name implies, is a notation that considers each execution step in program as a function call. \
+As programs often needs to work with custom memory items, some definition instructions also exist but serves only for giving some information at compile time. \
+This is a \blow-level\b syntax meant to be use for \cff0000\boptimizing execution\b\c before compiling into assembly language.
+
+p In NC, any high-level abstract concept such as types, structures or even object manipulation don't exist. \
+The only thing allowed is barely 3 or 4 root types (depending on the targetted architecture), and the use of names for these memory elements and function defintions.
+
+
+
+t2 Disclaimer
+
+p \cff0000\b\uWARNING:\u NC is a bare metal programming syntax, with super light features and very strict rules.\b\c \
+We can even say it is \cff0000highly restrictive\c and so not well suited for \uhuman development\u, \
 but rather to be generated as the output of a higher-level compiler for example.
 
-p The objective of this syntax is to have a low-level interface with assembly code, as the C programming language does, \
-but also to be \bsimple\b to parse without any \uambiguity\u and \uundefined behavior\u.
+p The objective of this syntax is to have a low-level interface before turning a program into assembly code, \
+a simpler view of a program's execution at \bmemory\b scale, allowing lots of optimizations to be operated on it.
 
 
 
-t2 NC content and Parsing
 
-p The NC syntax is text-based and also ASCII-only compliant. \
-That means every single byte in an NC code must be ASCII or the full code will be rejected.
 
-p \u\bDISCLAIMER :\b\u That doesn't mean non-ASCII characters cannot be used as values in our program. \
-Any literal value can be represented in NC and this is made using only ASCII characters.
+
+t1 NC content and Parsing
+
+t2 Main rules
+
+p Every single character allowed in the NC syntax is included in ASCII (avoiding encoding issues). \
+\u\bDISCLAIMER :\b\u That doesn't mean non-ASCII characters cannot be used as values in our program. \
+Any literal value can be represented in NC but this is made using only ASCII characters.
 
 p NC intsruction are read line by line, one instruction per line, no exception. \
 No "comment" feature exists (=> no comments allowed). \
-Indent is allowed for better visualisation and debugging however it is not used for any purpose in the parsing process. \
+Indentation is allowed for better visualisation and debugging, however under some rules explained later. \
 Empty lines are ignored.
 
-p Because NC is text-based, it is easier to debug it than if we were using binary characters or specific encodings. \
-However, each NC instruction is composed of \useveral fixed-length fields\u, meaning we \udon't need\u to separate them \
-to have a working parsable content. \
-For this reason, at first sight, you may find NC completely unreadable for human (hard to debug). \
+p NC instructions are mainly built using \ufixed-length fields\u that can or cannot be separated by anything. \
+For this reason, at first sight, you may find NC completely unreadable (hard to debug). \
 This is why I \b\cff0000highly\c\b recommend to use an NC syntax coloration in your text editor when reading NC code.
 
 
 
-t2 Generic VALUE items
+t2 NC instructions structure
 
-p There is one item we must present to understand how some NC instruction fields are parsed : VALUES. \
-When expecting to have a value, the first character will be read to guess what kind of value we have. \
-Depending on this, our value can be either a \bliteral value\b, a \bdata item name\b or a \bnon-void returning function call (!vfc)\b.
+p Every NC instruction is made of a \bspecific header\b. \
+It is a fixed-size sequence of characters that define what kind of instruction we are currently targetting. \
+This sequence allows \bno separation characters, nor indent inside of it\b.
+
+p However, tabulation indent (using only \m\\t\m) and empty lines are allowed \b\ubefore and after\u\b instructions. \
+That means, as long as you have not started giving an NC instruction, you can use these blank separators freely. \
+They will be ignored.
+
+p Right after the instruction header goes the parameters required to the targetted instruction. \
+Each NC instruction has its own requirements, and can also define optional parameters. \
+These parameters must be given directly after the instruction header without any separation or anything.
+
+l NC instruction parameters can be of 2 kind:
+- Subcontents
+-
+- Values
+-
+p Each of them has specific syntax rules. \
+Depending on which syntax you use, your parameter will be considerated as being either of one kind or the other.
+
+p Their syntaxes allows you to define a sequence of subcontents and values that can be given to your NC instruction. \
+Then, this collection may or may not match with the requirements of the instruction itself. \
+(Unmatching should result in a parsing error)
+
+p Also, it is possible to use separators \m:\m and \m\\t\m \b\ubetween parameters\u\b. \
+They might even be required sometimes to discociate some value parameters from others.
+
+l Let's see which rules allows us to make either a subcontent or value chain.
+
+
+
+t2 NC instruction parameter: Subcontent
+
+p First, let's get into the easiest NC instruction parameters: subcontents. \
+Using an opening brace character \m{\m, we define a subcontent zone until its \ucorresponding\u closing brace \m}\m. \
+Inside those braces, other NC instructions can be defined as if we were reading another NC file, but with a tiny little exception however.
+
+p As a consequence, subcontents can hold other subcontents as well. \
+However, there is a \uhighly important\u aspect of the NC syntax to consider here.
+
+p NC instructions defined \b\uoutside any subcontent\u\b have a different status from those defined \b\uinside\u\b subcontents. \
+Those outside \cff0000\bany\b\c subcontent are \b\uglobal\u\b NC instructions whereas the others are \b\ulocal\u\b instructions. \
+This makes a big difference because some NC instructions can only be defined in local scope, and some others only in global scope.
+
+
+
+t2 NC instruction parameter: Value
+
+p If we are not defining a subcontent parameter for the current NC instruction, we may be defining a \uvalue\u instead. \
+Remember that separation characters \m:\m and \m\\t\m are allowed between parameters so they will be ignored in parameter recognition. \
+However, as for subcontents, the first non-separator character read will determine what kind of value we are defining.
+
+l There are 3 kind of values allowed in NC:
+- a literal value (numeric)
+-
+- a name
+-
+- a non-void returning function call (!VFC)
+-
+p If anything else is given, this sequence should be rejected: this is neither a subcontent, neither a value \
+=> NC syntax is not respected.
 
 
 t3 Literal value
 
-p If it is a number, we allow digits \m1\m, \m2\m, \m4\m and \m8\m to tell whether the following will be a literal value on 1, 2, 4 or 8 bytes. \
-The following value must be written in \u\blowercase hexadecimal\b\u so the lengths of such values will be 2, 4, 8 and 16 digits. \
+p If our first character is a number, we are targetting a literal value on the given size in bytes. \
+These values are nothing more than numbers actually, on a given number of bytes. \
+The first character gives the size of the value, in bytes.
+
+p Not all sizes are allowed. \
+Allowed sizes are \m1\m, \m2\m, \m4\m and the last one only for 64b architectures: \m8\m bytes. \
+The following value must be written in \u\blowercase hexadecimal\b\u with \u\bevery digit mentionned\b\u, even if set to \m0\m. \
+Respectively to the allowed sizes 1, 2, 4 and 8 bytes, we expect to have 2, 4, 8 and 16 hexadecimal digits following the initial size identifier. \
 \c\bEvery digit is required every time.\b\c
 
 
-t3 Data Item name
+t3 Name
 
-p If the first character of a value is a letter (lowercase \band\b uppercase included), one of the 2 remaining possibilities can match. \
-Continuing to read our value, from the second character to the end, we only allow to have both letters \u\band\b\u numbers as current value name. \
-As soon as we reach an openning brace delimiter \m{\m or the end of line, the resulted name will be considerated as a data item giving its value. \
-By the way, because we need to have a first character to detect whether our value is a data item or not, we cannot have empty data item names.
+p If the first character of our value is a \bletter\b (lowercase and uppercase included), one of the 2 remaining possibilities can match. \
+Continuing to read our value, from the second character to the end, we now allow to have \uboth letters \band numbers now\b\u inside value name. \
+To terminate the name parsing, we have 3 options:
+-
+Use a separation character \m:\m or \m\\t\m, then we are reading potential next parameters.
+-
+-
+Define a next parameter as subcontent right after (character \m{\m serves as delimiter here)
+-
+-
+Terminate the NC instruction (using end of line \m\\n\m)
+-
+l Then, the value will be detected as a \uname\u.
 
 
 t3 Non-void Returning Function Call
 
-p Finally, when reading a value name as for data item matching, a last case can happen. \
-If the next character following our name is an openning parenthesis \m(\m, we are now having a non-void returning function call with the given value name as function name. \
-By the way, because we need to have a first character to detect whether our value is a function call or not, we cannot have empty function names.
+p Finally, the last case for value detection is related the previous one. \
+Infact, one last character is allowed after giving a name as value: an openning parenthesis \m(\m. \
+If a name is directly followed by this, it won't be detected as a \uname\u, but rather by a \unon-void returning function call\u (!VFC). \
+Of course, a closing parenthesis \m)\m is expected to terminate the value definition.
 
-p One \bhighly important thing\b about function calls is that they can be \unested\u together with other values. \
-This is basically the main reason why this syntax is called NC and the main principle behind it. \
-After a function's openning parenthesis, we must have an end of line. <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< MAYBE NOT ?
+p The given name will correspond to the called function and we are now expecting to have more things inside the parentheses. \
+The content to be given to the function call corresponds is nothing more than other \cff0000\uvalues\u\c. \
 
+p I insist, we expect to have \uvalues\u, not NC instruction parameters! \
+That means, no subcontent allowed but only one or more values, \
+a sequence of values under the same rules as for instructions... almost.
 
+p Actually, there is a last feature in calls parameters. \
+Because we are inside parentheses, we also allowed empty lines and indentation (\m\\t\m) between values. \
+So line feed won't make an end to the current value sequence, only the ending parenthesis can.
 
-t2 Nested instructions
-
-p Some instructions may require to use parenthesis or brace delimiters \m(\m, \m)\m and \m{\m, \m}\m. \
-These are used to define whether a certain number of instructions are \u\bnested\b\u into some other. \
-However there is a tiny detail that deserves to pay attention with this.
-
-p We saw that parentheses are used for function calls : this is infact the only use they have. \
-We also saw that to detect a function call in values, we \bmust\b have the openning parenthesis to figure out the data item type
-
+p By the way, you might note that function calls can be \unested\u together with other values.
 
 
 
 
 
-t1 Full NC description
 
-t2 First rank : ROLE
+t1 Instruction header constitution
 
-p Each line must start with a ROLE character. \
-Depending on that, the rest of the line will be analyzed differently. \
+t2 First rank: ROLE
+
+l NC instructions are divided in 2 categories that we call: their \bROLE\b.
 - \md\m : Definition
 Definitions of data structures to be taken into account during compilation \
-as well as element to be stored in the resulting executable (global) or not (local).
+as well as data items to be in the resulting executable (global) or only temporarily at runtime (local).
 -
 - \mx\m : Execution
 Very basic runnable instruction using literal values or already defined elements.
@@ -114,185 +196,150 @@ p In chibincc, the ROLE information is stored as part of the instruction ID : \
 
 
 
-t2 Second rank : DEF SCOPE
+t2 Second rank: DEF SCOPE
 
-p Following a DEF, another character is expected : its SCOPE.
-- \mi\m : Intern
+p Following a DEF, another character is expected: its SCOPE.
+- \mi\m: Intern
 Definition is accessible only within the current program.
 -
-- \mx\m : Extern
+- \mx\m: Extern
 Definition does not exist in the current program, it refers to another program's shared definition.
 -
-- \ms\m : Shared
+- \ms\m: Shared
 Definition is accessible within the current program and also by other external programs.
 -
-- \ml\m : Local
+- \ml\m: Local
 Definition is accessible within its local scope only.
--
-
-p In chibincc, the SCOPE information is stored as part of the instruction ID : \
-2nd & 3rd bits are used :
-- \m00\m : \mi\m (internal)
--
-- \m01\m : \mx\m (external)
--
-- \m10\m : \ms\m (shared)
--
-- \m11\m : undefined (will cause an "Undefined instruction ID" error)
 -
 
 
 
 t2 Second rank: EXE STATEMENT
 
-p Following an EXE, another character is expected : the STATEMENT.
-- \mi\m : Conditional statement
+p Following an EXE, another character is expected: the STATEMENT.
+- \mi\m: Conditional statement (if)
 -
-- \mf\m : For loop
+- \mf\m: For loop
 -
-- \mw\m : While loop
+- \mw\m: While loop
 -
-- \ms\m : Switch statement
+- \ms\m: Switch statement
 -
-- \mb\m : Break jump
+- \mb\m: Break jump
 -
-- \mc\m : Continue jump
+- \mc\m: Continue jump
 -
-- \mr\m : Return jump
+- \mr\m: Return jump
 -
-- \mv\m : Void Function Call
--
-- \m\m : 
--
-- \m\m : 
--
-- \m\m : 
--
-- \m\m : 
--
-- \m\m : 
--
-- \m\m : 
--
-- \m\m : 
--
-- \ma\m : Assignation
--
-
-p In chibincc, the STATEMENT information is stored as part of the instruction ID : \
-2nd, 3rd, 4th & 5th bits are used :
-- \m0000\m : \mi\m
--
-- \m0001\m : \mf\m
--
-- \m0010\m : \mw\m
--
-- \m0011\m : \ms\m
--
-- \m0100\m : \mb\m
--
-- \m0101\m : \mc\m
--
-- \m0110\m : \mr\m
--
-- \m0111\m : \mv\m
--
-- \m1000\m : \m\m
--
-- \m1001\m : \m\m
--
-- \m1010\m : \m\m
--
-- \m1011\m : \m\m
--
-- \m1100\m : \m\m
--
-- \m1101\m : \m\m
--
-- \m1110\m : \m\m
--
-- \m1111\m : \ma\m
+- \mv\m: Void Function Call
 -
 
 
 
-t2 Third rank : DEF SCOPE KIND
+t2 Third rank: DEF SCOPE KIND
 
-p Following a DEF SCOPE, another character is expected : its KIND.
-- \ms\m : Structure type
+p Following a DEF SCOPE, another character is expected: its KIND.
+- \ms\m: Structure type
 -
-- \mf\m : Function
+- \mf\m: Function
 -
-- \md\m : Data item
--
-
-p In chibincc, the KIND information is stored as part of the instruction ID : \
-4th & 5th bits are used :
-- \m00\m : \mc\m (type copy)
--
-- \m01\m : \ms\m (structure type)
--
-- \m10\m : \mf\m (function)
--
-- \m11\m : \md\m (data item)
+- \md\m: Data item
 -
 
 
 
 
-t2 Third rank : EXE STATEMENT details
 
-t3 IF_ statement
 
+t1 NC instruction reference
+
+p In the following, the character \m#\m will target the scope of the instruction. \
+An expected element will be given between \m<>\m and an optionnal one between \m[]\m.
+
+- STRUCTURE definition
 "
-EXE i <condition> <sub> [next]
+Absolute pattern:
+  d#s<val>[<val><val>...]
+
+Which corresponds to:
+  d#s<name>[<1st_field_type><1st_field_name>...]
 "
-l If field "next" exists, it must be \mi\m ("else if") or \me\m (just "else") :
-- \mEXE if_<condition><sub>e<else_sub>\m
-No additionnal "next" field allowed.
 -
-- \mEXE i <condition> <sub> i <condition> <else-if_sub> [next]\m
-Field "next" works the same as before (several chains allowed).
+- DATA ITEM definition
+"
+Absolute pattern:
+  d#d<val><val>
+
+Which corresponds to:
+  d#d<type><name>
+"
 -
-p Conditions are values. \
-Subcontents are aggregations of a certain number of instructions so we must use openning and closing braces delimiters \m{\m and \m}\m to know when they begin and when they end. \
-Moreover, beginning from the condition to the very end, we have a succession of subs once over 2.
-
-
-t3 FOR statement
-
+- FUNCTION definition
 "
-EXE f <itervar_type> <itervar_name> <itervar_value> <condition> <iterexe_name> <iterexe_value> <block>
+Absolute pattern:
+  d#f<val><val>[<val><val>...]<sub>
+
+Which corresponds to:
+  d#f<return_type><name>[<1stParameter_type><1stParameter_name>...]<content>
 "
-p Each field is a value, even the iteration execution. \
-As for if statements, blocks are aggregations of a certain number of instructions so we must use openning and closing braces delimiters \m{\m and \m}\m to know when they begin and when they end. \
-The iteration execution is a couple name/value that will be used in asg() call.
-
-t3 . statement
-
+-
+- IF statement
 "
-EXE xxx <condition> <block>
+Absolute pattern:
+  xi<val><sub>[<val><sub>...][<val><sub>]
+
+Which corresponds to:
+  xi<condition><block>[<1stElif_condition><1stElif_block>...][<else_condition><else_block>]
 "
+-
+- FOR statement
+"
+Absolute pattern:
+  xf<val><val><val><val><val><sub>
 
+Which corresponds to:
+  xf<iterVar_type><iterVar_name><iterVar_initValue><condition><iterOperation><block>
+"
+-
+- WHILE statement
+"
+Absolute pattern:
+  xw<val><sub>
 
+Which corresponds to:
+  xw<condition><block>
+"
+-
+- SWITCH statement
+"
+Absolute pattern:
+  xs<val>[<val><sub>...][sub]
 
-t2 Fourth rank : DEF SCOPE KIND details
+Which corresponds to:
+  xs<targettedElement>[<1stCase_value><1stCase_block>...][default_block]
+"
+-
+- BREAK statement
+"
+Absolute pattern:
+  xb
+"
+-
+- CONTINUE statement
+"
+Absolute pattern:
+  xc
+"
+-
+- RETURN statement
+"
+Absolute pattern:
+  xr[val]
 
-t3 
-
-DEF SCOPE cpy <type.src> <type.dst>
-
-t3 
-
-DEF SCOPE stc {...}
-
-t3 
-
-DEF SCOPE fct <name> <return_type> <params>
-
-t3 
-
-DEF SCOPE dat <behavior> <name> <value>
+Which corresponds to:
+  xr[return_value]
+"
+-
 
 
 
@@ -301,11 +348,7 @@ DEF SCOPE dat <behavior> <name> <value>
 
 tu Last Note
 
-p Please consider that NC is a FREE and OPEN SOURCE syntax completely architecture independant. \
-Even if NC seems to be quite simple in general, the efforts to make a working and parsing-optimized syntax are to be considerated \
-as those simplifications \bare\b what makes an NC-to-obj/ELF compiler that much efficient comparing to regular C compilers.
-
-l This syntax as well as its specification took a certain amount of time, energy and thinking to be achieved.
+p Please consider that this syntax as well as its specification took a certain amount of time, energy and thinking to be achieved.
 
 lc Please respect the work done.
 
@@ -314,6 +357,6 @@ b
 b
 
 l Thanks for reading.
-l I hope you will enjoy using this syntax to enhance the way we manage low-level programming nowadays (2024).
+l I hope you will enjoy using this syntax to enhance the way we manage low-level programming nowadays (2025).
 
 l Let's Code !\arBy I.A.

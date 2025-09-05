@@ -35,7 +35,7 @@ def NC__asgToC(asg):
 		Err__error("Only allowing assignments into NAMEs for the moment.")
 
 	#asg line
-	return asg.params[0].data.name + " = " + NC__valueToC(asg.params[1]) + ";\n"
+	return asg.params[0].data + " = " + NC__valueToC(asg.params[1]) + ";\n"
 
 
 
@@ -116,9 +116,13 @@ def NC__exeToC(exe):
 
 	#case 6: VFC (including ASG)
 	elif exe.id == ATOM__call:
-		if exe.data.name[:3] == "asg" and exe.data.name[3] in ('1','2','3','4'):
+		if exe.data.name[:3] == "asg" and exe.data.name[3] in ('1','2','4','8'):
 			return NC__asgToC(exe.data)
 		return NC__callToC(exe.data) + ";\n"
+
+	#case 7: data item declaration
+	elif exe.id == ATOM__dataItem:
+		return exe.data.Type + " " + exe.data.name + ";\n"
 
 	#undefined exe
 	Err__error("Undefined exe with atom ID: " + str(exe.id))
@@ -137,13 +141,13 @@ def NC__ctx__toC(ncc):
 	#STEP 1: structures declarations
 	result += "// ---------------- STC DCL ----------------\n\n"
 	for s in ncc.stcs:
-		result    += "typedef struct {"
+		result    += "typedef struct {\n"
 		fieldsText = ""
 		for f in range(len(s.fields)):
 			if f != 0:
-				result += ","
-			result += s.fields[f].Type + " " + s.fields[f].name
-		result += "} " + s.name + ";\n"
+				result += ";\n"
+			result += "\t" + s.fields[f].Type + " " + s.fields[f].name
+		result += "\n} " + s.name + ";\n"
 
 
 

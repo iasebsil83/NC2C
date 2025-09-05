@@ -5,7 +5,6 @@
 #global data structures
 class dataItem:
 	def __init__(self):
-		self.Cst   = False
 		self.Type  = ""
 		self.name  = ""
 		self.value = 0

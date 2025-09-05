@@ -251,13 +251,17 @@ def Value__readWholeInstructionBody(ncc, body, inCall):
 		elif c == '8':
 			body.append(Value__parseU8(ncc))
 
-		#case 6: end of call => if inCall, our body is now full with its parameters
+		#case 6: undefined size for literal value
+		elif c in string.digits:
+			Err__error("Cannot have literal value on given size " + c)
+
+		#case 7: end of call => if inCall, our body is now full with its parameters
 		elif c == ')':
 			if not inCall:
 				ncc.ctx.error("Can't have end-of-call outside a call.")
 			return
 
-		#case 7: subcontent
+		#case 8: subcontent
 		elif c == '{':
 			if inCall:
 				ncc.ctx.error("Subcontents are not allowed in call parameters.")
