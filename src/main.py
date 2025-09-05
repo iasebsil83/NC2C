@@ -43,7 +43,7 @@ def main(args):
 	outputText = NC__ctx__toC(ncc)
 
 	#write out result
-	outputPath = Path__name(inputPath) + ".c"
+	outputPath = Path__name(os.path.basename(inputPath)) + ".c"
 	IO__writeFile(outputPath, outputText)
 
 	#terminated successfully

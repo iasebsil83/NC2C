@@ -170,7 +170,10 @@ def NC__ctx__toC(ncc):
 	for f in ncc.fcts:
 
 		#return type
-		result += f.retType
+		if f.retType == "voi":
+			result += "void"
+		else:
+			result += f.retType
 
 		#parameters
 		result += " " + f.name + "("

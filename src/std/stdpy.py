@@ -3,7 +3,7 @@
 # -------- IMPORTATIONS --------
 
 #system
-import os, sys, subprocess
+import string, os, sys, subprocess
 
 
 
